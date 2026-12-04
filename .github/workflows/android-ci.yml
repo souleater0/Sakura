@@ -98,14 +98,16 @@ jobs:
         if: always()
         run: |
           rm -rf _pkg && mkdir -p _pkg
-          find src/android -name '*.apk' -exec cp {} _pkg/ \;
+          if [ -d src/android/app/build/outputs/apk ]; then
+            find src/android/app/build/outputs/apk -type f -name '*.apk' -exec cp {} _pkg/ \;
+          fi
           ls -lh _pkg
 
       - name: Upload APKs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: android-apk-${{ github.run_number }}
+          name: android-apk-${{ github.run_number }}-${{ github.sha }}
           path: _pkg/*.apk
           if-no-files-found: error
           retention-days: 14
