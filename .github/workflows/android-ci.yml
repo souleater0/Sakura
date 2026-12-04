@@ -15,7 +15,7 @@ on:
           - 'assembleMainlineRelease assembleLegacyRelease'
           - 'assembleMainlineRelease assembleLegacyRelease assembleChromeOSRelease assembleGenshinSpoofRelease'
   push:
-    branches: [main, 'feature/dimensity-9500s']
+    branches: [main, 'feature/dimensity-9500s', 'fix/dimensity-9500s-diagnostics']
     paths:
       - 'src/**'
       - 'CMakeLists.txt'
