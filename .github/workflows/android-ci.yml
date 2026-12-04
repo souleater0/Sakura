@@ -15,7 +15,7 @@ on:
           - 'assembleMainlineRelease assembleLegacyRelease'
           - 'assembleMainlineRelease assembleLegacyRelease assembleChromeOSRelease assembleGenshinSpoofRelease'
   push:
-    branches: [main]
+    branches: [main, 'feature/dimensity-9500s']
     paths:
       - 'src/**'
       - 'CMakeLists.txt'
@@ -88,7 +88,11 @@ jobs:
 
       - name: Build APKs
         working-directory: src/android
-        run: ./gradlew ${{ inputs.flavors || 'assembleMainlineRelease' }} --stacktrace
+        env:
+          GRADLE_TASKS: ${{ inputs.flavors || 'assembleMainlineRelease' }}
+        run: |
+          read -r -a tasks <<< "$GRADLE_TASKS"
+          ./gradlew "${tasks[@]}" --stacktrace
 
       - name: Collect APKs
         if: always()
@@ -103,5 +107,5 @@ jobs:
         with:
           name: android-apk-${{ github.run_number }}
           path: _pkg/*.apk
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 14
