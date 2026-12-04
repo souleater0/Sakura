@@ -7,6 +7,7 @@
 #include <thread>
 
 #include <ranges>
+#include "common/logging.h"
 #include "common/settings.h"
 #include "video_core/renderer_vulkan/vk_master_semaphore.h"
 #include "video_core/vulkan_common/vulkan_device.h"
@@ -103,11 +104,21 @@ void MasterSemaphore::Wait(u64 tick) {
         return;
     }
 
-    // If none of the above is hit, fallback to a regular wait
-    while (!semaphore.Wait(tick)) {
+    // Diagnose long GPU waits without treating unfinished GPU work as complete.
+    constexpr u64 diagnostic_timeout_ns = 5'000'000'000ULL;
+    bool stalled = false;
+    while (!semaphore.Wait(tick, diagnostic_timeout_ns)) {
+        stalled = true;
+        LOG_WARNING(Render_Vulkan,
+                    "Sakura GPU timeline wait timeout: requested={}, known_gpu={}, current={}",
+                    tick, KnownGpuTick(), CurrentTick());
     }
 
     Refresh();
+    if (stalled) {
+        LOG_INFO(Render_Vulkan, "Sakura GPU timeline wait recovered: requested={}, known_gpu={}",
+                 tick, KnownGpuTick());
+    }
 }
 
 VkResult MasterSemaphore::SubmitQueue(vk::CommandBuffer& cmdbuf, vk::CommandBuffer& upload_cmdbuf,
